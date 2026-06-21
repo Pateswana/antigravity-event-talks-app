@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Tracker & Tweet Composer</title>
+    <meta name="description" content="Browse, search, and filter the latest BigQuery release notes. Select any update to compose and share it directly to Twitter/X.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <h1 class="logo-title" id="main-heading">BigQuery Release Notes</h1>
+            </div>
+            
+            <!-- Global Stats / Actions -->
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="layout-main">
+            <!-- Sidebar for Filters and Search -->
+            <aside class="sidebar" aria-label="Filters and Search">
+                <div class="sidebar-section">
+                    <h2 class="section-title">Search Updates</h2>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search keywords..." aria-label="Search release notes">
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h2 class="section-title">Filter by Category</h2>
+                    <nav class="category-filters" aria-label="Category filters">
+                        <button class="filter-btn active" data-category="all" id="filter-all">
+                            <span class="dot all"></span> All Updates
+                            <span class="count-badge" id="count-all">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="feature" id="filter-feature">
+                            <span class="dot feature"></span> Features
+                            <span class="count-badge" id="count-feature">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="announcement" id="filter-announcement">
+                            <span class="dot announcement"></span> Announcements
+                            <span class="count-badge" id="count-announcement">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="issue" id="filter-issue">
+                            <span class="dot issue"></span> Issues & Fixes
+                            <span class="count-badge" id="count-issue">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="change" id="filter-change">
+                            <span class="dot change"></span> Changes & Deprecations
+                            <span class="count-badge" id="count-change">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="sidebar-section info-card">
+                    <h3><i class="fa-solid fa-lightbulb"></i> How it works</h3>
+                    <p>Click on any release note card or individual bullet point to select it. The Tweet Composer will open on the right to let you customize and post the update on X (Twitter).</p>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="content-area">
+                <!-- Status/Alert Message -->
+                <div id="status-bar" class="status-bar hidden" role="status">
+                    <span id="status-text">Loading latest release notes...</span>
+                </div>
+
+                <!-- Feed Container -->
+                <section class="notes-feed" id="notes-feed" aria-label="Release Notes Feed">
+                    <!-- Shimmer Loader (visible during load) -->
+                    <div id="feed-loader" class="feed-loader">
+                        <div class="shimmer-card"></div>
+                        <div class="shimmer-card"></div>
+                        <div class="shimmer-card"></div>
+                    </div>
+                    
+                    <!-- Real Notes will be loaded here -->
+                    <div id="notes-list" class="notes-list"></div>
+                    
+                    <!-- Empty State -->
+                    <div id="empty-state" class="empty-state hidden">
+                        <i class="fa-solid fa-folder-open empty-icon"></i>
+                        <h3>No updates found</h3>
+                        <p>Try adjusting your search query or category filters.</p>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Tweet Composer Drawer/Sidebar -->
+            <aside class="tweet-composer-sidebar" id="tweet-composer-sidebar" aria-label="Tweet Composer">
+                <div class="composer-header">
+                    <h3><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h3>
+                    <button id="close-composer" class="close-btn" title="Close Composer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="composer-body">
+                    <!-- Help message when nothing selected -->
+                    <div id="composer-empty-state" class="composer-empty-state">
+                        <div class="bird-animation-container">
+                            <i class="fa-brands fa-x-twitter composer-bird"></i>
+                        </div>
+                        <p>Select any release note update from the feed to draft a tweet.</p>
+                    </div>
+
+                    <!-- Composer content (visible when update selected) -->
+                    <div id="composer-content" class="composer-content hidden">
+                        <div class="selected-note-preview">
+                            <span class="preview-badge" id="preview-category-badge">Feature</span>
+                            <span class="preview-date" id="preview-date">June 17, 2026</span>
+                            <div class="preview-text" id="preview-source-text">Original update content goes here...</div>
+                        </div>
+
+                        <div class="textarea-container">
+                            <label for="tweet-textarea" class="composer-label">Draft your tweet</label>
+                            <textarea id="tweet-textarea" class="tweet-textarea" rows="8" placeholder="What's happening?"></textarea>
+                            
+                            <div class="composer-meta">
+                                <div class="char-counter">
+                                    <svg class="progress-ring" width="24" height="24">
+                                        <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.1)" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                                        <circle class="progress-ring__circle" id="char-progress" stroke="#a855f7" stroke-width="2.5" fill="transparent" r="10" cx="12" cy="12"/>
+                                    </svg>
+                                    <span id="char-count">280</span>
+                                </div>
+                                <button id="reset-tweet-btn" class="btn btn-secondary btn-sm" title="Reset draft to default format">
+                                    <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tweet Action -->
+                        <button id="tweet-btn" class="btn btn-tweet">
+                            <i class="fa-brands fa-x-twitter"></i> Post to X
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 BigQuery Release Notes Tracker. Built with Flask &amp; Vanilla CSS/JS. All Cloud documentation is property of Google LLC.</p>
+        </footer>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
